@@ -1,0 +1,55 @@
+services:
+  db:
+    image: postgres:16
+    container_name: luxshop_db
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - pg:/var/lib/postgresql/data
+    networks:
+      - luxshop-net
+
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+    container_name: luxshop_backend
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      UPLOAD_DIR: /uploads
+    depends_on:
+      - db
+    volumes:
+      - uploads:/uploads
+    restart: unless-stopped
+    networks:
+      - luxshop-net
+
+  nginx:
+    image: nginx:alpine
+    container_name: luxshop_nginx
+    ports:
+      - "8000:80"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf
+      - uploads:/uploads
+    depends_on:
+      - backend
+    restart: unless-stopped
+    networks:
+      - luxshop-net
+
+volumes:
+  pg:
+  uploads:
+
+networks:
+  luxshop-net:
+    driver: bridge
