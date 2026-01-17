@@ -1,0 +1,26 @@
+version: '3.8'
+
+services:
+  db:
+    image: postgres:15
+    environment:
+      POSTGRES_DB: luxshop
+      POSTGRES_USER: luxshop
+      POSTGRES_PASSWORD: luxshop
+    volumes:
+      - postgres_/var/lib/postgresql/data
+
+  app:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      DATABASE_URL: postgresql://luxshop:luxshop@db/luxshop
+      UPLOAD_DIR: /app/uploads
+    volumes:
+      - ./uploads:/app/uploads   # ← critical for /uploads
+    depends_on:
+      - db
+
+volumes:
+  postgres_
